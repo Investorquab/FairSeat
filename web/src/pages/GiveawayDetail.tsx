@@ -3,6 +3,7 @@ import { api, type GiveawayView } from "../api";
 import { fmt, countdown, shortAddr, RULE_LABEL } from "../lib";
 import { useConfig } from "../App";
 import { Verify, getWebIdentity } from "../components/Verify";
+import { OnChainAction } from "../components/OnChainAction";
 
 export function GiveawayDetail({ id }: { id: number }) {
   const config = useConfig();
@@ -12,6 +13,8 @@ export function GiveawayDetail({ id }: { id: number }) {
   const [verified, setVerified] = useState<string | null>(getWebIdentity()?.wallet ?? null);
   const [entered, setEntered] = useState(false);
   const [entering, setEntering] = useState(false);
+  // On-chain giveaways: the entry is a transaction the holder sends from their own Agent ID wallet.
+  const [onchain, setOnchain] = useState(false);
   const [err, setErr] = useState("");
   const [, tick] = useState(0);
 
@@ -47,7 +50,8 @@ export function GiveawayDetail({ id }: { id: number }) {
     setErr("");
     try {
       const r = await api.enter(id, ident.token, keyInput || undefined);
-      if (r.ok) setEntered(true);
+      if (r.ok && r.mode === "onchain") setOnchain(true);
+      else if (r.ok) setEntered(true);
       else setErr(reason(r.reason));
     } catch (e) {
       setErr((e as Error).message);
@@ -133,6 +137,16 @@ export function GiveawayDetail({ id }: { id: number }) {
         <div className="stack" style={{ marginTop: 16 }}>
           {!verified ? (
             <Verify onVerified={(w) => setVerified(w)} />
+          ) : onchain ? (
+            <OnChainAction
+              label="Enter this giveaway"
+              wallet={verified}
+              loadPlan={() => api.planEnter(id, verified)}
+              onDone={() => {
+                setOnchain(false);
+                setEntered(true);
+              }}
+            />
           ) : (
             <div className="card stack center">
               <div className="small muted">Verified as {shortAddr(verified)}</div>

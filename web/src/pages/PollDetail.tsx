@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type PollView } from "../api";
 import { countdown } from "../lib";
 import { Verify, getWebIdentity } from "../components/Verify";
+import { OnChainAction } from "../components/OnChainAction";
 import { TallyBars } from "./Votes";
 
 export function PollDetail({ id }: { id: number }) {
@@ -11,6 +12,8 @@ export function PollDetail({ id }: { id: number }) {
     try { return localStorage.getItem(`fs_voted_${id}`) === "1"; } catch { return false; }
   });
   const [busy, setBusy] = useState(false);
+  // On-chain polls: the vote is a transaction the holder sends from their own Agent ID wallet.
+  const [onchainOption, setOnchainOption] = useState<number | null>(null);
   const [err, setErr] = useState("");
   const [, tick] = useState(0);
 
@@ -29,7 +32,9 @@ export function PollDetail({ id }: { id: number }) {
     setErr("");
     try {
       const r = await api.votePoll(id, ident.token, option);
-      if (r.ok) {
+      if (r.ok && r.mode === "onchain") {
+        setOnchainOption(option);
+      } else if (r.ok) {
         setVoted(true);
         try { localStorage.setItem(`fs_voted_${id}`, "1"); } catch { /* ignore */ }
         api.poll(id).then(setPoll).catch(() => {});
@@ -65,6 +70,17 @@ export function PollDetail({ id }: { id: number }) {
         <div className="stack" style={{ marginTop: 16 }}>
           {!verified ? (
             <Verify onVerified={(w) => setVerified(w)} />
+          ) : onchainOption !== null ? (
+            <OnChainAction
+              label={`Vote "${poll.options[onchainOption]}"`}
+              wallet={verified}
+              loadPlan={() => api.planVote(id, onchainOption, verified)}
+              onDone={() => {
+                setOnchainOption(null);
+                setVoted(true);
+                try { localStorage.setItem(`fs_voted_${id}`, "1"); } catch { /* ignore */ }
+              }}
+            />
           ) : (
             <div className="card stack">
               <strong>Cast your vote</strong>

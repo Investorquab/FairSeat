@@ -6,6 +6,11 @@ async function get(p: string) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
+/** GET that returns the JSON body even on a 4xx (agent plans explain refusals in the body). */
+async function getJson(p: string) {
+  const r = await fetch(BASE + p);
+  return r.json();
+}
 async function post(p: string, body?: unknown) {
   const r = await fetch(BASE + p, {
     method: "POST",
@@ -64,7 +69,27 @@ export const api = {
   poll: (id: number): Promise<PollView> => get(`/api/polls/${id}`),
   votePoll: (id: number, token: string, option: number): Promise<any> => post(`/api/polls/${id}/vote`, { token, option }),
   preparePoll: (b: Record<string, unknown>): Promise<any> => post("/api/polls/prepare", b),
+  proof: (): Promise<ProofResponse> => get("/api/proof"),
+  planEnter: (id: number, from: string): Promise<AgentPlan> => getJson(`/api/agent/plan/enter/${id}?from=${from}`),
+  planVote: (id: number, option: number, from: string): Promise<AgentPlan> =>
+    getJson(`/api/agent/plan/vote/${id}?option=${option}&from=${from}`),
 };
+
+export type AgentPlan =
+  | { ok: true; action: string; chainId: number; to: string; value: string; inputData: string; preview: string; execute: string; notes: string[] }
+  | { ok: false; reason: string; detail: string };
+
+export interface ProofResponse {
+  onchain: {
+    scanned: { fromBlock: number; toBlock: number; complete: boolean };
+    agentIdHolders: { holderSigned: number; tapOnly: number; total: number; innovationThreshold: number };
+    counts: Record<string, number>;
+    recent: { kind: string; account?: string; id?: number; tx: string; block: number }[];
+    updatedAt: number;
+  } | null;
+  offchain: { seats: number; identities: number; giveaways: number; entries: number; polls: number; votes: number };
+  generatedAt: number;
+}
 
 export interface PollView {
   id: number;
