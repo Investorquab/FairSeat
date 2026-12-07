@@ -1,0 +1,19 @@
+# FairSeat
+
+> Fair giveaways, votes and batch payouts on BNB Chain where every Binance Agent ID counts exactly once. Prizes are locked on-chain, winners are drawn from a future block hash and can be recomputed by anyone. For agents: FairSeat returns unsigned transactions that the user's Binance Agentic Wallet previews and sends only after the user confirms. It never asks for keys, QR logins or pairing codes.
+
+## For agents
+
+- [skill.md](https://fairseat.185-7-81-139.sslip.io/skill.md): the full skill (verify, enter, vote, check results)
+- [Agent guide](https://fairseat.185-7-81-139.sslip.io/#/agents)
+
+## Proof
+
+- [Proof page](https://fairseat.185-7-81-139.sslip.io/#/proof): Agent ID holders and activity, read from the chain
+- [Check a draw](https://fairseat.185-7-81-139.sslip.io/#/check): recompute any random draw in the browser
+- API: GET /api/proof, GET /api/proof/<giveawayId>
+
+## Code and contracts
+
+- [Source](https://github.com/Investorquab/FairSeat)
+- Chain 56. Agent ID registry 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F. FairSeatVerifier 0xa065A7F4b10Ef6895Ae38474DaD569daDc459E2B, GiveawayVault 0xC5c13aED4762e556608E0A064c0F759b08d20292, Poll 0x45bBef44cDAabaB4ae3D730f22fb5Cc737eDA5cc, BatchDistributor 0x1d7Fda5578fc1b36Bd7A8542bEe44d3b6e033e39 (all verified on BscScan)

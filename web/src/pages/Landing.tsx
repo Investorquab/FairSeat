@@ -55,6 +55,12 @@ export function Landing() {
             FairSeat
           </a>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <a className="nav" href="#/proof" style={{ color: "var(--muted)", fontWeight: 500, fontSize: 15, padding: "8px 10px" }}>
+              Proof
+            </a>
+            <a className="nav" href="#/agents" style={{ color: "var(--muted)", fontWeight: 500, fontSize: 15, padding: "8px 10px" }}>
+              For agents
+            </a>
             <a className="nav" href={TELEGRAM} target="_blank" rel="noreferrer" style={{ color: "var(--muted)", fontWeight: 500, fontSize: 15, padding: "8px 10px" }}>
               Telegram
             </a>
@@ -76,6 +82,7 @@ export function Landing() {
             <div className="cta-row" data-enter="4">
               <a href="#/app" className="btn btn-primary btn-lg">Open FairSeat</a>
               <a href="#/check" className="btn btn-ghost btn-lg">Check a draw</a>
+              <a href="#/proof" className="btn btn-ghost btn-lg">See the proof</a>
             </div>
           </div>
           <SeatBoard />
@@ -159,7 +166,7 @@ export function Landing() {
           <div className="faq">
             <details className="guide">
               <summary>I verified on my phone. Will it know me on my computer?</summary>
-              <p>On Telegram, yes automatically: your seat is tied to your Telegram account, so any device you are signed into already works. On the website, verifying once gives you a private <b>seat key</b>. Paste it under "Already verified on another device" on the new device (or send it to the bot as <span className="mono">/restore &lt;key&gt;</span>) and your seat moves over instantly, with no re-verifying.</p>
+              <p>On Telegram, yes automatically: your seat is tied to your Telegram account, so any device you are signed into already works. On the website, verifying once gives you a private <b>FairSeat device code</b> (FairSeat's own code, not a Binance pairing code; it can never move funds). Paste it under "Already verified on another device" on the new device (or send it to the bot as <span className="mono">/restore &lt;code&gt;</span>) and your seat moves over instantly, with no re-verifying.</p>
             </details>
             <details className="guide">
               <summary>Do I connect a wallet or sign anything?</summary>
@@ -191,6 +198,8 @@ export function Landing() {
           <div style={{ display: "flex", gap: 18 }}>
             <a className="link" href="#/app">Open app</a>
             <a className="link" href="#/check">Check a draw</a>
+            <a className="link" href="#/proof">Proof</a>
+            <a className="link" href="#/agents">For agents</a>
             <a className="link" href={TELEGRAM} target="_blank" rel="noreferrer">Telegram bot</a>
           </div>
         </div>
