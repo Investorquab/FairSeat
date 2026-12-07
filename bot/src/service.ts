@@ -79,6 +79,10 @@ export class Service {
     return matchVerification(this.db, account, amountWei, Date.now());
   }
 
+  dbCounts() {
+    return this.db.counts();
+  }
+
   walletOf(identity: string): string | undefined {
     return this.db.getUser(identity)?.wallet;
   }

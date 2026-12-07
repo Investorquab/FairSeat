@@ -14,6 +14,9 @@ export const config = {
   verifierAddress: process.env.VERIFIER_ADDRESS ?? "",
   vaultAddress: process.env.VAULT_ADDRESS ?? "",
   pollAddress: process.env.POLL_ADDRESS ?? "",
+  distributorAddress: process.env.DISTRIBUTOR_ADDRESS ?? "",
+  // When the contracts were deployed (ISO time). The public proof indexer starts scanning just before it.
+  deployedAt: process.env.DEPLOYED_AT ?? "2026-11-26T21:45:14Z",
   operatorKey: process.env.OPERATOR_KEY ?? "",
   dbPath: process.env.DB_PATH ?? "./fairseat.db",
   explorer: chainId === 56 ? "https://bscscan.com" : "https://testnet.bscscan.com",

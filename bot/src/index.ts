@@ -5,6 +5,8 @@ import { Service } from "./service.js";
 import { Watcher, type Notifier } from "./watcher.js";
 import { createBot } from "./bot.js";
 import { startApi } from "./api.js";
+import { AgentPlanner } from "./agent.js";
+import { ProofIndexer } from "./proof.js";
 
 // Web users get updates by polling the API, so a no-op notifier is fine when there's no bot.
 const noopNotifier: Notifier = {
@@ -32,8 +34,18 @@ async function main(): Promise<void> {
   await watcher.start();
   console.log(`FairSeat watcher started (chain ${config.chainId}). Verifier ${config.verifierAddress}, vault ${config.vaultAddress}`);
 
+  // Public, on-chain proof of real Agent ID holder activity (served at /api/proof).
+  const proof = new ProofIndexer(
+    chain.provider,
+    config.chainId,
+    { verifier: config.verifierAddress, vault: config.vaultAddress, poll: config.pollAddress, distributor: config.distributorAddress },
+    config.dbPath.replace(/\.db$/, "") + ".proof-cache.json",
+    config.deployedAt,
+  );
+  proof.start();
+
   const apiPort = Number(process.env.API_PORT ?? 8787);
-  startApi(service, apiPort);
+  startApi(service, apiPort, { planner: new AgentPlanner(chain, config.chainId), proof });
 
   if (bot) {
     bot.catch((err) => console.error("[bot] error:", err.error));

@@ -254,6 +254,19 @@ export class FairSeatDB {
   }
 
   // ---- users ----
+  /** Aggregate counts for the public proof page (no identities, wallets or keys). */
+  counts(): { seats: number; identities: number; giveaways: number; entries: number; polls: number; votes: number } {
+    const n = (sql: string) => Number((this.db.prepare(sql).get() as { c: number }).c);
+    return {
+      seats: n("SELECT COUNT(*) AS c FROM seats"),
+      identities: n("SELECT COUNT(*) AS c FROM users"),
+      giveaways: n("SELECT COUNT(*) AS c FROM giveaways"),
+      entries: n("SELECT COUNT(*) AS c FROM entries"),
+      polls: n("SELECT COUNT(*) AS c FROM polls"),
+      votes: n("SELECT COUNT(*) AS c FROM poll_votes"),
+    };
+  }
+
   getUser(identity: string): UserRow | undefined {
     return this.db.prepare("SELECT * FROM users WHERE identity = ?").get(identity) as unknown as UserRow | undefined;
   }

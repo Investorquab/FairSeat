@@ -2,6 +2,13 @@ import http from "node:http";
 import { ethers } from "ethers";
 import type { Service } from "./service.js";
 import { config } from "./config.js";
+import { type AgentPlanner, verifyPlan } from "./agent.js";
+import type { ProofIndexer } from "./proof.js";
+
+export interface ApiDeps {
+  planner?: AgentPlanner;
+  proof?: ProofIndexer;
+}
 
 type Res = http.ServerResponse;
 
@@ -46,7 +53,14 @@ function rateLimited(req: http.IncomingMessage): boolean {
   return arr.length > RL_MAX;
 }
 
-export function startApi(service: Service, port: number): http.Server {
+export function startApi(service: Service, port: number, deps: ApiDeps = {}): http.Server {
+  const server = createApiServer(service, deps);
+  server.listen(port, () => console.log(`FairSeat API listening on :${port}`));
+  return server;
+}
+
+/** The HTTP handler, without listening (tests mount it on a random port). */
+export function createApiServer(service: Service, deps: ApiDeps = {}): http.Server {
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://x");
@@ -60,12 +74,44 @@ export function startApi(service: Service, port: number): http.Server {
           verifier: config.verifierAddress,
           vault: config.vaultAddress,
           poll: config.pollAddress,
-          distributor: process.env.DISTRIBUTOR_ADDRESS ?? "",
+          distributor: config.distributorAddress,
           registry: config.registryAddress,
           explorer: config.explorer,
           nativeSymbol: config.nativeSymbol,
         });
       }
+      // ---- public proof: real Agent ID holder activity, read from the chain ----
+      if (req.method === "GET" && path === "/api/proof") {
+        const db = service.dbCounts();
+        return json(res, 200, { onchain: deps.proof?.stats() ?? null, offchain: db, generatedAt: Date.now() });
+      }
+      let pm: RegExpMatchArray | null;
+      if ((pm = path.match(/^\/api\/proof\/(\d+)$/)) && req.method === "GET") {
+        const v = service.drawView(Number(pm[1]));
+        if (!v) return json(res, 404, { error: "not found" });
+        return json(res, 200, {
+          ...v,
+          howToCheck:
+            "Winners come from the block hash of drawBlock, fixed before that block existed. Recompute them in your browser at /#/check, or with the entrant list and seed above.",
+        });
+      }
+
+      // ---- agent path: unsigned plans for a Binance Agentic Wallet (never signs, never holds keys) ----
+      if ((req.method === "GET" || req.method === "POST") && path === "/api/agent/verify") {
+        const v = service.startWebVerification();
+        return json(res, 200, verifyPlan({ token: v.token, amount: ethers.formatEther(v.amountWei), verifier: v.verifier }));
+      }
+      if ((pm = path.match(/^\/api\/agent\/plan\/enter\/(\d+)$/)) && req.method === "GET") {
+        if (!deps.planner) return json(res, 503, { ok: false, reason: "unavailable" });
+        const r = await deps.planner.planEnter(Number(pm[1]), url.searchParams.get("from"));
+        return json(res, r.ok ? 200 : 400, r);
+      }
+      if ((pm = path.match(/^\/api\/agent\/plan\/vote\/(\d+)$/)) && req.method === "GET") {
+        if (!deps.planner) return json(res, 503, { ok: false, reason: "unavailable" });
+        const r = await deps.planner.planVote(Number(pm[1]), url.searchParams.get("option"), url.searchParams.get("from"));
+        return json(res, r.ok ? 200 : 400, r);
+      }
+
       if (req.method === "GET" && path === "/api/giveaways") {
         return json(res, 200, { giveaways: service.publicGiveaways() });
       }
@@ -94,7 +140,7 @@ export function startApi(service: Service, port: number): http.Server {
       if (req.method === "POST" && path === "/api/verify/restore") {
         const b = await readBody(req);
         const r = service.restoreWeb(String(b.seatKey ?? ""));
-        return r ? json(res, 200, r) : json(res, 404, { error: "seat key not found" });
+        return r ? json(res, 200, r) : json(res, 404, { error: "device code not found" });
       }
       if ((m = path.match(/^\/api\/giveaways\/(\d+)\/enter$/)) && req.method === "POST") {
         const b = await readBody(req);
@@ -156,6 +202,5 @@ export function startApi(service: Service, port: number): http.Server {
       return json(res, 500, { error: (e as Error).message });
     }
   });
-  server.listen(port, () => console.log(`FairSeat API listening on :${port}`));
   return server;
 }

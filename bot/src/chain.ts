@@ -42,6 +42,7 @@ export const VAULT_ABI = [
   "function cancel(uint256 id)",
   "function getGiveaway(uint256 id) view returns (address host, address token, uint256 prize, uint32 winnerCount, uint8 rule, uint8 entryMode, uint64 drawBlock, uint8 state, uint256 entrantCount)",
   "function getEntrants(uint256 id) view returns (address[])",
+  "function hasEntered(uint256 id, address account) view returns (bool)",
 ];
 
 export const POLL_ABI = [
@@ -52,6 +53,7 @@ export const POLL_ABI = [
   "function commitVotes(uint256 id, address[] voters, uint8[] options)",
   "function getPoll(uint256 id) view returns (address host, uint8 numOptions, uint64 closeBlock, uint8 mode, uint256 votes, bool closed)",
   "function getTally(uint256 id) view returns (uint256[])",
+  "function hasVoted(uint256 id, address voter) view returns (bool)",
 ];
 
 export class Chain {
@@ -141,5 +143,33 @@ export class Chain {
   async getTally(id: number): Promise<number[]> {
     const t: bigint[] = await this.poll.getTally(id);
     return t.map((x) => Number(x));
+  }
+
+  // ---- reads used by the agent planner (/api/agent/*) ----
+
+  async giveawayOnChain(id: number) {
+    const g = await this.vault.getGiveaway(id);
+    return { host: g[0] as string, entryMode: Number(g[5]), drawBlock: Number(g[6]), state: Number(g[7]), entrantCount: Number(g[8]) };
+  }
+
+  async hasEntered(id: number, account: string): Promise<boolean> {
+    return this.vault.hasEntered(id, account);
+  }
+
+  async pollOnChain(id: number) {
+    const p = await this.poll.getPoll(id);
+    return { host: p[0] as string, numOptions: Number(p[1]), closeBlock: Number(p[2]), mode: Number(p[3]), closed: Boolean(p[5]) };
+  }
+
+  async hasVoted(id: number, voter: string): Promise<boolean> {
+    return this.poll.hasVoted(id, voter);
+  }
+
+  encodeEnter(id: number): { to: string; value: string; data: string } {
+    return { to: config.vaultAddress, value: "0", data: new ethers.Interface(VAULT_ABI).encodeFunctionData("enter", [id]) };
+  }
+
+  encodeVote(id: number, option: number): { to: string; value: string; data: string } {
+    return { to: config.pollAddress, value: "0", data: new ethers.Interface(POLL_ABI).encodeFunctionData("vote", [id, option]) };
   }
 }
