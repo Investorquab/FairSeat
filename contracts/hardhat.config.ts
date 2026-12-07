@@ -15,8 +15,16 @@ const config: HardhatUserConfig = {
     },
   },
   networks: {
-    // Local in-memory network for unit tests (default).
-    hardhat: {},
+    // Local in-memory network for unit tests (default). With FORK=1 it forks BNB Chain mainnet, so
+    // test/Fork.mainnet.test.ts runs against the real Binance Agent ID registry and real holders.
+    hardhat: process.env.FORK
+      ? {
+          forking: { url: process.env.FORK_RPC || "https://bsc-rpc.publicnode.com" },
+          chainId: 56,
+          // Hardhat needs a hardfork for reads at the fork block itself; BSC runs Cancun-level rules.
+          chains: { 56: { hardforkHistory: { cancun: 0 } } },
+        }
+      : {},
     bscTestnet: {
       url: process.env.BSC_TESTNET_RPC || "https://bsc-testnet-rpc.publicnode.com",
       chainId: 97,
