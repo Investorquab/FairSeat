@@ -138,7 +138,7 @@ async function main() {
     const l = await getJson("/llms.txt");
     if (s.status !== 200 || !/baw contract-call preview/.test(s.text)) throw new Error(`/skill.md HTTP ${s.status}`);
     if (l.status !== 200 || !/FairSeat/.test(l.text)) throw new Error(`/llms.txt HTTP ${l.status}`);
-    if (/pairing code/i.test(s.text) && !/never ask/i.test(s.text)) throw new Error("skill.md mentions pairing codes without forbidding them");
+    if (/pairing code/i.test(s.text) && !/never\W+ask/i.test(s.text)) throw new Error("skill.md mentions pairing codes without forbidding them");
     return "skill.md + llms.txt";
   });
 
