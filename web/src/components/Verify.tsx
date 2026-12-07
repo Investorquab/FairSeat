@@ -108,7 +108,7 @@ export function Verify({ onVerified }: { onVerified?: (wallet: string) => void }
         persistIdentity(r.token, r.wallet, r.seatKey ?? seatKey);
         setIdentity({ token: r.token, wallet: r.wallet, seatKey: r.seatKey ?? seatKey });
       } else {
-        setRestoreErr("That seat key wasn't found. Check it, or verify below.");
+        setRestoreErr("That device code wasn't found. Check it, or verify below.");
       }
     } catch (e) {
       setRestoreErr((e as Error).message);
@@ -129,7 +129,7 @@ export function Verify({ onVerified }: { onVerified?: (wallet: string) => void }
           <details className="guide">
             <summary>Use your seat on another device</summary>
             <div className="small muted" style={{ marginTop: 8 }}>
-              Copy your seat key and paste it under "Already verified" on the other device, or send it to the Telegram bot as <span className="mono">/restore &lt;key&gt;</span>. Keep it private: it is your seat (entries and votes only, never funds).
+              Copy your FairSeat device code and paste it under "Already verified" on the other device, or send it to the Telegram bot as <span className="mono">/restore &lt;code&gt;</span>. It is FairSeat's own code, not a Binance pairing code: it can enter giveaways and vote for your seat, and can never move funds. Keep it private.
             </div>
             <div className="code" style={{ marginTop: 8 }}>
               <span className="mono">{identity.seatKey}</span>
@@ -157,12 +157,12 @@ export function Verify({ onVerified }: { onVerified?: (wallet: string) => void }
         <details className="guide">
           <summary>Already verified on another device?</summary>
           <div className="small muted" style={{ marginTop: 8 }}>
-            Paste the seat key from your verified device to restore your seat here. No re-verifying.
+            Paste the FairSeat device code from your verified device to restore your seat here. No re-verifying.
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <input
               className="input"
-              placeholder="your seat key"
+              placeholder="your FairSeat device code"
               value={restore}
               onChange={(e) => setRestore(e.target.value)}
             />

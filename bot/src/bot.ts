@@ -20,8 +20,8 @@ const SITE = process.env.SITE_URL || "https://fairseat.185-7-81-139.sslip.io";
 const COMMAND_MENU = [
   { command: "verify", description: "Prove you hold a Binance Agent ID (DM me)" },
   { command: "mystatus", description: "Check your verification" },
-  { command: "mykey", description: "Get your seat key (to use your seat elsewhere)" },
-  { command: "restore", description: "Restore your seat here with your seat key" },
+  { command: "mykey", description: "Get your FairSeat device code (to use your seat elsewhere)" },
+  { command: "restore", description: "Restore your seat here with your device code" },
   { command: "giveaway", description: "Admins: launch a locked, provably-fair giveaway" },
   { command: "poll", description: "Admins: start a one Agent ID, one vote poll" },
   { command: "enter", description: "Enter the current giveaway" },
@@ -135,7 +135,7 @@ export function createBot(service: Service, chain: Chain): { bot: Bot; notifier:
     }
     const key = service.seatKeyForIdentity(id);
     await ctx.reply(
-      `✅ Verified.\nWallet: \`${w}\`` + (key ? `\n\nSeat key: \`${key}\`\nUse /mykey to copy it, or /restore it on another device.` : ""),
+      `✅ Verified.\nWallet: \`${w}\`` + (key ? `\n\nDevice code: \`${key}\`\nUse /mykey to copy it, or /restore it on another device. It is FairSeat's own code, not a Binance pairing code, and it can never move funds.` : ""),
       { parse_mode: "Markdown" }
     );
   });
@@ -148,9 +148,9 @@ export function createBot(service: Service, chain: Chain): { bot: Bot; notifier:
       return;
     }
     await ctx.reply(
-      "🔑 *Your seat key*\n\n" +
+      "🔑 *Your FairSeat device code*\n\n" +
         `\`${key}\`\n\n` +
-        "Bring your seat to another device or the website with this key: send `/restore " +
+        "Bring your seat to another device or the website with this code (FairSeat's own code, not a Binance pairing code; it can never move funds): send `/restore " +
         "<key>` to me there, or paste it on the site under \"Already verified on another device\". " +
         "Keep it private: it is your seat (entries and votes only, never funds).",
       { parse_mode: "Markdown" }
@@ -161,12 +161,12 @@ export function createBot(service: Service, chain: Chain): { bot: Bot; notifier:
   bot.command("restore", async (ctx) => {
     const arg = (ctx.match?.toString() ?? "").trim();
     if (!arg) {
-      await ctx.reply("Send your seat key: `/restore <your seat key>`", { parse_mode: "Markdown" });
+      await ctx.reply("Send your device code: `/restore <your device code>`", { parse_mode: "Markdown" });
       return;
     }
     const r = service.linkSeat(idOf(ctx.from!.id), arg);
     if (!r) {
-      await ctx.reply("That seat key wasn't found. Check it, or send /verify to create one.");
+      await ctx.reply("That device code wasn't found. Check it, or send /verify to create one.");
       return;
     }
     await ctx.reply(`✅ Seat restored on this account.\nWallet: \`${r.wallet}\``, { parse_mode: "Markdown" });
