@@ -47,3 +47,6 @@ Thumbs.db
 
 # Local-only video production plan (not shipped)
 /video.md
+
+# Public-proof indexer cache (regenerated from the chain)
+*.proof-cache.json

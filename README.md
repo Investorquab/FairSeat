@@ -6,7 +6,9 @@ Online giveaways reward whoever owns the most wallets, not the community you act
 
 Live on BNB Chain mainnet (chain 56). Built for the **Binance Wallet x BNB Chain Agent ID Hackathon**.
 
-**Try it:** [fairseat.185-7-81-139.sslip.io](https://fairseat.185-7-81-139.sslip.io) · **Telegram:** [@getfairseat_bot](https://t.me/getfairseat_bot)
+**Try it:** [fairseat.185-7-81-139.sslip.io](https://fairseat.185-7-81-139.sslip.io) · **Telegram:** [t.me/getfairseat_bot](https://t.me/getfairseat_bot) · **Proof:** [live, from the chain](https://fairseat.185-7-81-139.sslip.io/#/proof) · **For agents:** [skill.md](https://fairseat.185-7-81-139.sslip.io/skill.md) · **Judges:** [`JUDGES.md`](JUDGES.md)
+
+> **Check it in two minutes, no wallet needed:** browse the giveaways and votes, open the [proof page](https://fairseat.185-7-81-139.sslip.io/#/proof) (Agent ID holders and activity read live from BNB Chain), or run `npm run judge`, which checks the live deployment against the chain and prints PASS/FAIL.
 
 ![FairSeat](docs/screenshots/hero.png)
 
@@ -24,6 +26,8 @@ A **Binance Agent ID** changes the economics. It is **one per Binance account**,
 | **Giveaways** | A host funds an on-chain vault that nobody, not even FairSeat, can withdraw early. Winners are chosen first-come, random, or split-equally, and paid automatically. A winner that cannot receive is skipped and their share returns to the host. |
 | **Votes** | One Agent ID, one vote. The tally is public and on-chain, so it cannot be stuffed with fake wallets. |
 | **Distribute** | Pay a whole list of addresses in a single transaction. Only Agent-ID holders are paid; anyone else is skipped and refunded in the same tx. |
+| **For agents** | A Binance Agent ID is the name of a Binance Agentic Wallet, so FairSeat speaks to agents too. It returns **unsigned** transactions for verifying, entering and voting; the user's agent previews them with `baw contract-call preview`, shows the user what they do, and sends them only after the user says yes. FairSeat never signs and never asks for a key, QR login or pairing code. See [`skill.md`](web/public/skill.md). |
+| **Proof** | A public page and API (`/api/proof`) that read FairSeat's activity straight from BNB Chain: how many Agent ID holders verified, entered or voted, separating transactions holders sent themselves from one-tap entries FairSeat wrote in a batch. |
 
 Runs as a Telegram bot, a website, and on-chain contracts. One backend engine serves both surfaces, using a generic identity (`tg:<id>` or `web:<token>`) so the same rules apply everywhere.
 
@@ -65,9 +69,9 @@ Verification is a plain on-chain transfer. There is no wallet-connect and no sig
 Your Agent ID is one seat, and it follows you:
 
 - **Telegram is automatic.** Your seat is tied to your Telegram account, so any device you sign into already works, no re-verifying.
-- **On the website**, verifying gives you a private **seat key** (a short code). On another device, open the verify panel, choose "Already verified on another device", and paste the key to restore your seat instantly. You can also link your Telegram to the same seat with `/restore <seat key>`, or read your key any time with `/mykey`.
+- **On the website**, verifying gives you a private **FairSeat device code** (a short code). On another device, open the verify panel, choose "Already verified on another device", and paste the code to restore your seat instantly. You can also link your Telegram to the same seat with `/restore <code>`, or read your code any time with `/mykey`.
 
-Under the hood, one wallet (seat) can carry several identities (web and Telegram at once), and "one Agent ID, one seat" is enforced per wallet whenever you enter or vote, so a linked seat can never double-count. The seat key is a bearer credential for entries and votes only; it can never move funds.
+Under the hood, one wallet (seat) can carry several identities (web and Telegram at once), and "one Agent ID, one seat" is enforced per wallet whenever you enter or vote, so a linked seat can never double-count. The device code is FairSeat's own credential, **not a Binance pairing code**: it can enter giveaways and vote for your seat, and it can never move funds or sign anything.
 
 ![Verify gate](docs/screenshots/verify-gate.png)
 
@@ -106,7 +110,7 @@ The split is deliberate: the chain gives the hard guarantees (locked funds, one-
 | Poll | [`0x45bBef44cDAabaB4ae3D730f22fb5Cc737eDA5cc`](https://bscscan.com/address/0x45bBef44cDAabaB4ae3D730f22fb5Cc737eDA5cc#code), verified |
 | BatchDistributor | [`0x1d7Fda5578fc1b36Bd7A8542bEe44d3b6e033e39`](https://bscscan.com/address/0x1d7Fda5578fc1b36Bd7A8542bEe44d3b6e033e39#code), verified |
 | Stack | Solidity 0.8.24, Hardhat, OpenZeppelin, Node 22 + TypeScript, grammY, ethers v6, Vite + React 18 |
-| Tests | 24 contract tests + 9 backend tests passing ([`audit.md`](audit.md)) |
+| Tests | 27 contract tests (including randomized property tests) + 3 tests against the **real** Agent ID registry on a mainnet fork (`pnpm test:fork`) + 16 backend tests ([`audit.md`](audit.md)) |
 | Owner over funds | None (see [Security](#security-and-privacy)) |
 
 ### The contracts
@@ -122,7 +126,7 @@ The test-only `MockAgentIdRegistry` and `MockERC20` under `contracts/contracts/m
 
 ## Bot commands & API
 
-**Telegram** (tap `/` for the menu): `/verify`, `/mystatus`, `/mykey` (your seat key), `/restore <key>` (use your seat here), `/giveaway` (hosts), `/poll` (hosts), `/enter`, `/start`.
+**Telegram** (tap `/` for the menu): `/verify`, `/mystatus`, `/mykey` (your device code), `/restore <code>` (use your seat here), `/giveaway` (hosts), `/poll` (hosts), `/enter`, `/start`.
 
 **HTTP API** (same backend, used by the site):
 
@@ -134,15 +138,27 @@ The test-only `MockAgentIdRegistry` and `MockERC20` under `contracts/contracts/m
 | `POST` | `/api/giveaways/:id/enter` | Enter a giveaway |
 | `POST` | `/api/prepare`, `/api/polls/prepare` | Build a create-giveaway / create-poll transaction |
 | `GET` | `/api/polls`, `/api/polls/:id`, `POST /api/polls/:id/vote` | Polls |
-| `GET` | `/api/draw/:id` | Public draw data for recomputing winners |
+| `GET` | `/api/draw/:id`, `/api/proof/:id` | Public draw data for recomputing winners |
+| `GET` | `/api/proof` | On-chain activity: Agent ID holders (holder-signed vs tap), entries, votes, payouts |
+| `GET` | `/api/agent/verify` | Verification plan for an agent (the exact `baw wallet send` command) |
+| `GET` | `/api/agent/plan/enter/:id?from=`, `/api/agent/plan/vote/:id?option=&from=` | Unsigned `enter` / `vote` transaction plus the `baw contract-call preview` command, checked against the chain first |
 
 ## Security and privacy
 
-- **No keys, ever.** FairSeat never asks for a private key, seed phrase or login, and never signs on your behalf. Every transaction is one you send and confirm in your own wallet.
+- **No keys, ever.** FairSeat never asks for a private key, seed phrase, API secret, QR login or pairing code, and never signs on your behalf. Every transaction is one you send and confirm in your own wallet (or that your agent previews and sends only after you confirm).
 - **No custody.** There is no owner that can move user funds. The only privileged role is an immutable `operator` on the vault and poll that can *only* submit off-chain-tap entrants and votes; it can never withdraw, mint, pause or take funds. Full disclosure: [`docs/OWNER-PERMISSIONS.md`](docs/OWNER-PERMISSIONS.md).
 - **What is stored.** A local SQLite database holds identity-to-wallet bindings and verification sessions. No keys, no funds, no wallet sessions.
 - **Audited internally.** An attacker-minded review of the contracts and backend, each finding fixed and covered by a regression test: [`audit.md`](audit.md). No Critical or High findings; not independently audited (see [Limitations](#limitations)).
 - **Open and verified.** All four contracts are open-source and verified on BscScan (links in [Facts](#facts)).
+
+## Check it yourself
+
+```bash
+npm run judge          # live checks against the deployment and BNB Chain (no keys, Node 18+)
+cd contracts && pnpm test        # 27 tests
+cd contracts && pnpm test:fork   # 3 tests against the real Agent ID registry on a mainnet fork
+cd bot && pnpm test              # 16 tests
+```
 
 ## Run it locally
 
